@@ -453,3 +453,31 @@ resources/js/app.jsx	Added no-results state and UI
 README.md	Updated development progress
 
 **Update this guide whenever a new major feature, service, or database component is introduced.**
+
+
+---
+
+## Deploying the Portfolio Demo on Render (Free Tier)
+
+MindVault ships with a read-only **Portfolio Demo Mode** (`APP_DEMO_MODE=true`), an idempotent zero-PII `DemoDataSeeder`, and a single-container `Dockerfile` + `render.yaml` Blueprint designed for Render's free tier (no GPU or Python container required).
+
+### 1. Deploy 24/7 Demo Mode
+1. Push this repository to GitHub.
+2. In Render, choose **New → Blueprint** and select the repo (`render.yaml` configures all environment variables automatically).
+3. On boot, `docker/entrypoint.sh` creates the SQLite database, runs migrations, seeds the sample documents, Knowledge Graph entities/relationships, and example chats via `DemoDataSeeder`, and starts the app.
+4. While `OLLAMA_URL` is empty:
+   - Header badge shows **Demo Mode · Local AI Offline**.
+   - Hybrid Search, Knowledge Graph (filters, BFS Path Finder, hop exploration), and pre-saved conversations all work 24/7.
+   - AI Chat falls back cleanly to **Retrieval + Knowledge Graph demo mode** (returning matched entities and cited document excerpts instead of timing out).
+   - Document uploads, document deletes, and conversation deletes are hidden in the UI and return HTTP `403` on the backend.
+
+### 2. Connect Your Local Ollama for a Live Demo
+When presenting MindVault live (e.g., during an interview):
+1. Start Ollama locally (`ollama serve`) with `qwen3.5:4b`.
+2. Expose port `11434` temporarily with Cloudflare Tunnel:
+   ```sh
+   cloudflared tunnel --url http://127.0.0.1:11434
+   ```
+3. Copy the generated `https://*.trycloudflare.com` URL into the `OLLAMA_URL` environment variable in Render and let the service redeploy.
+4. The header badge switches to **Local AI: Online (qwen3.5:4b)** and AI Chat generates full live answers using Hybrid GraphRAG + Conversation History.
+5. Clear `OLLAMA_URL` after the demo to return to 24/7 offline demo mode.

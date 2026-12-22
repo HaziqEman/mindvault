@@ -6,6 +6,9 @@ export default function KnowledgeGraph() {
     const [pathEnd, setPathEnd] = useState('');
     const [connectionPath, setConnectionPath] = useState([]);
     const graphRef = useRef();
+    const containerRef = useRef(null);
+    const hasFittedRef = useRef(false);
+    const [dimensions, setDimensions] = useState({ width: 900, height: 600 });
     const [explorationDepth, setExplorationDepth] = useState(2);
     const [exploredNodes, setExploredNodes] = useState([]);
 
@@ -50,20 +53,31 @@ export default function KnowledgeGraph() {
             });
     }, []);
 
-    // Improve graph spacing after the data loads.
-
     useEffect(() => {
-        if (!graphData.nodes.length || !graphRef.current) {
+        if (loading || error || !containerRef.current) {
             return;
         }
 
-        const graph = graphRef.current;
+        const element = containerRef.current;
+        const updateSize = () => {
+            const width = Math.max(300, Math.floor(element.clientWidth));
+            setDimensions(prev =>
+                prev.width === width ? prev : { width, height: 600 }
+            );
+        };
 
-        graph.d3Force('charge').strength(-450);
-        graph.d3Force('link').distance(150);
+        updateSize();
 
-        graph.d3ReheatSimulation();
-    }, [graphData]);
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', updateSize);
+            return () => window.removeEventListener('resize', updateSize);
+        }
+
+        const observer = new ResizeObserver(updateSize);
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [loading, error]);
 
     const getNodeColor = (type) => {
         const colors = {
@@ -98,13 +112,13 @@ export default function KnowledgeGraph() {
 
         setSelectedNode(foundNode);
 
-        graphRef.current?.centerAt(
-            foundNode.x,
-            foundNode.y,
-            1000
-        );
+        const liveNode =
+            filteredGraphData.nodes.find(node => node.id === foundNode.id) || foundNode;
 
-        graphRef.current?.zoom(2, 1000);
+        if (Number.isFinite(liveNode.x) && Number.isFinite(liveNode.y)) {
+            graphRef.current?.centerAt(liveNode.x, liveNode.y, 1000);
+            graphRef.current?.zoom(2, 1000);
+        }
     };
 
     const filteredNodes = useMemo(() => {
@@ -135,11 +149,21 @@ export default function KnowledgeGraph() {
     }, [graphData.links, filteredNodeIds, filterRelationship]);
 
     const filteredGraphData = useMemo(() => {
+        const cloneGraph = (nodes, links) => ({
+            nodes: nodes.map(node => ({
+                ...node,
+                fx: undefined,
+                fy: undefined,
+            })),
+            links: links.map(link => ({
+                ...link,
+                source: link.source?.id ?? link.source,
+                target: link.target?.id ?? link.target,
+            })),
+        });
+
         if (!focusNodeId) {
-            return {
-                nodes: filteredNodes,
-                links: filteredLinks,
-            };
+            return cloneGraph(filteredNodes, filteredLinks);
         }
 
         const connectedIds = new Set([focusNodeId]);
@@ -157,17 +181,33 @@ export default function KnowledgeGraph() {
             }
         });
 
-        return {
-            nodes: filteredNodes.filter(node => connectedIds.has(node.id)),
-            links: filteredLinks.filter(link => {
+        return cloneGraph(
+            filteredNodes.filter(node => connectedIds.has(node.id)),
+            filteredLinks.filter(link => {
                 const sourceId = link.source.id ?? link.source;
                 const targetId = link.target.id ?? link.target;
 
                 return connectedIds.has(sourceId) &&
                     connectedIds.has(targetId);
-            }),
-        };
+            })
+        );
     }, [filteredNodes, filteredLinks, focusNodeId]);
+
+    // Improve graph spacing and refit whenever the filtered graph changes.
+    useEffect(() => {
+        hasFittedRef.current = false;
+
+        if (!filteredGraphData.nodes.length || !graphRef.current) {
+            return;
+        }
+
+        const graph = graphRef.current;
+
+        graph.d3Force('charge')?.strength(-450);
+        graph.d3Force('link')?.distance(150);
+
+        graph.d3ReheatSimulation?.();
+    }, [filteredGraphData]);
 
     const relationshipTypes = [
         ...new Set(graphData.links.map(link => link.label))
@@ -491,8 +531,10 @@ export default function KnowledgeGraph() {
                             </p>
                         )}
                     </div>
+                    <div ref={containerRef} className="w-full overflow-hidden">
                     <ForceGraph2D
                         enableNodeDrag={false}
+                        cooldownTicks={120}
                         onNodeHover={node => setHoveredNode(node || null)}
 
                         linkColor={link => {
@@ -545,8 +587,8 @@ export default function KnowledgeGraph() {
 
                         ref={graphRef}
                         graphData={filteredGraphData}
-                        width={900}
-                        height={600}
+                        width={dimensions.width}
+                        height={dimensions.height}
                         backgroundColor="#FFFFFF"
                         nodeLabel="name"
                         nodeColor={node => getNodeColor(node.type)}
@@ -557,9 +599,15 @@ export default function KnowledgeGraph() {
                         onNodeClick={node => {
                             setSelectedNode(node);
 
-                            graphRef.current?.centerAt(node.x, node.y, 800);
-                            graphRef.current?.zoom(2, 800);
-                        }} onEngineStop={() => {
+                            const liveNode =
+                                filteredGraphData.nodes.find(item => item.id === node.id) || node;
+
+                            if (Number.isFinite(liveNode.x) && Number.isFinite(liveNode.y)) {
+                                graphRef.current?.centerAt(liveNode.x, liveNode.y, 800);
+                                graphRef.current?.zoom(2, 800);
+                            }
+                        }}
+                        onEngineStop={() => {
                             const graph = graphRef.current;
 
                             if (!graph || typeof graph.graphData !== 'function') {
@@ -579,18 +627,24 @@ export default function KnowledgeGraph() {
                                 }
                             });
 
-                            graph.zoomToFit?.(400, 80);
-                            graph.pauseAnimation?.();
+                            if (!hasFittedRef.current) {
+                                hasFittedRef.current = true;
+                                graph.zoomToFit?.(400, 60);
+                            }
                         }}
                         nodeCanvasObject={(node, ctx, globalScale) => {
+                            if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
+                                return;
+                            }
+
                             const label = node.name;
                             const fontSize = 12 / globalScale;
                             const nodeSize = 6;
 
-                            // Find unique connected entities
+                            // Find unique connected entities in the visible graph
                             const connectedIds = new Set();
 
-                            graphData.links.forEach(link => {
+                            filteredGraphData.links.forEach(link => {
                                 const sourceId = link.source.id ?? link.source;
                                 const targetId = link.target.id ?? link.target;
 
@@ -616,7 +670,7 @@ export default function KnowledgeGraph() {
                                     hoveredNode &&
                                     (
                                         node.id === hoveredNode.id ||
-                                        graphData.links.some(link =>
+                                        filteredGraphData.links.some(link =>
                                             isConnected(hoveredNode, link) &&
                                             (
                                                 (link.source.id ?? link.source) === node.id ||
@@ -711,6 +765,7 @@ export default function KnowledgeGraph() {
                             );
                         }}
                     />
+                    </div>
                 </div>
 
                 <div className="w-full rounded-2xl border border-gray-200 bg-white p-5 lg:w-80">
@@ -778,13 +833,23 @@ export default function KnowledgeGraph() {
                                             onClick={() => {
                                                 setSelectedNode(connectedNode);
 
-                                                graphRef.current?.centerAt(
-                                                    connectedNode.x,
-                                                    connectedNode.y,
-                                                    800
-                                                );
+                                                const liveNode =
+                                                    filteredGraphData.nodes.find(
+                                                        item => item.id === connectedNode.id
+                                                    ) || connectedNode;
 
-                                                graphRef.current?.zoom(2, 800);
+                                                if (
+                                                    Number.isFinite(liveNode.x) &&
+                                                    Number.isFinite(liveNode.y)
+                                                ) {
+                                                    graphRef.current?.centerAt(
+                                                        liveNode.x,
+                                                        liveNode.y,
+                                                        800
+                                                    );
+
+                                                    graphRef.current?.zoom(2, 800);
+                                                }
                                             }}
                                             className="mt-2 w-full rounded-lg bg-indigo-50 p-3 text-left transition hover:bg-indigo-100"
                                         >

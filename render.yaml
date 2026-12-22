@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: mindvault
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: MindVault
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_DEMO_MODE
+        value: "true"
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: array
+      - key: AI_SERVICE_URL
+        value: ""
+      - key: OLLAMA_URL
+        value: ""
+      - key: OLLAMA_MODEL
+        value: qwen3.5:4b
+      - key: LOG_CHANNEL
+        value: stderr

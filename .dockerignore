@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+vendor
+.venv
+ai-service
+database/database.sqlite
+database/database.sqlite-journal
+.env
+storage/logs/*.log
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/private/*
+tests
+phpunit.xml

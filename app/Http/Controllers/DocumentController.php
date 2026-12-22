@@ -36,6 +36,12 @@ class DocumentController extends Controller
         \App\Services\KnowledgeExtractionService $knowledgeExtractionService,
         \App\Services\KnowledgeGraphService $knowledgeGraphService
     ) {
+        if (config('services.demo_mode', false)) {
+            return response()->json([
+                'message' => 'Demo mode is read-only. Run MindVault locally to upload or delete documents.',
+            ], 403);
+        }
+
         $request->validate([
             'file' => 'required|file|mimes:pdf,docx,txt|max:20480',
         ]);
@@ -111,6 +117,12 @@ class DocumentController extends Controller
 
     public function destroy(Document $document)
     {
+        if (config('services.demo_mode', false)) {
+            return response()->json([
+                'message' => 'Demo mode is read-only. Run MindVault locally to upload or delete documents.',
+            ], 403);
+        }
+
         // Delete the actual file
         Storage::delete($document->file_path);
 

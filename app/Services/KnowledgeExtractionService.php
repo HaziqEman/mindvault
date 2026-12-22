@@ -51,9 +51,16 @@ Document:
 {$text}
 PROMPT;
 
+        $ollamaUrl = rtrim(trim((string) config('services.ollama.url', '')), '/');
+        if ($ollamaUrl === '') {
+            throw new \RuntimeException('Ollama URL is not configured.');
+        }
+
+        $model = (string) config('services.ollama.model', 'qwen3.5:4b');
+
         $response = Http::timeout(180)
-            ->post('http://127.0.0.1:11434/api/generate', [
-                'model' => 'qwen3.5:4b',
+            ->post($ollamaUrl . '/api/generate', [
+                'model' => $model,
                 'prompt' => $prompt,
                 'stream' => false,
                 'format' => 'json',

@@ -14,8 +14,15 @@ return [
     |
     */
 
+    'demo_mode' => filter_var(env('APP_DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN),
+
     'ai' => [
         'url' => env('AI_SERVICE_URL', 'http://127.0.0.1:8002'),
+    ],
+
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'model' => env('OLLAMA_MODEL', 'qwen3.5:4b'),
     ],
 
     'postmark' => [
