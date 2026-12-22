@@ -9,6 +9,13 @@ mkdir -p /var/www/html/database \
 
 touch /var/www/html/database/database.sqlite
 
+case "${APP_KEY}" in
+    base64:*) ;;
+    *)
+        export APP_KEY="$(php -r "echo 'base64:' . base64_encode(hash('sha256', getenv('APP_KEY') ?: random_bytes(32), true));")"
+        ;;
+esac
+
 php artisan config:clear
 php artisan migrate --force
 

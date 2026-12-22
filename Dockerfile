@@ -20,19 +20,33 @@ RUN apk add --no-cache \
         libxml2-dev \
         oniguruma-dev \
         curl-dev \
+        freetype-dev \
+        libjpeg-turbo-dev \
+        libpng-dev \
+        unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
         pdo_sqlite \
         mbstring \
         zip \
         xml \
-        curl
+        curl \
+        gd
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 COPY . .
 COPY --from=assets /app/public/build ./public/build
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction \
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
+RUN mkdir -p \
+        storage/framework/cache \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+    && composer install --no-dev --optimize-autoloader --no-interaction \
     && sed -i 's/\r$//' /var/www/html/docker/entrypoint.sh \
     && chmod +x /var/www/html/docker/entrypoint.sh
 
