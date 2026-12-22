@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+
+/* MindVault AI Chat Markdown */
+
+.ai-chat-markdown p {
+    margin-bottom: 12px;
+    line-height: 1.7;
+}
+
+.ai-chat-markdown strong {
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.ai-chat-markdown ul,
+.ai-chat-markdown ol {
+    margin: 10px 0 14px 24px;
+}
+
+.ai-chat-markdown li {
+    margin-bottom: 6px;
+}
+
+.ai-chat-markdown h1,
+.ai-chat-markdown h2,
+.ai-chat-markdown h3 {
+    font-weight: 700;
+    margin: 16px 0 8px;
+    color: #1e293b;
+}
+
+.ai-chat-markdown code {
+    background: #f1f5f9;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+.ai-chat-markdown pre {
+    background: #f1f5f9;
+    padding: 12px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.ai-chat-markdown blockquote {
+    border-left: 3px solid #3b82f6;
+    padding-left: 12px;
+    color: #64748b;
+    margin: 12px 0;
+}
+
+/* MindVault AI typing indicator */
+
+.typing-dot {
+    width: 7px;
+    height: 7px;
+    background: #3b82f6;
+    border-radius: 50%;
+    animation: typingBounce 1.2s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typingBounce {
+
+    0%,
+    60%,
+    100% {
+        transform: translateY(0);
+        opacity: 0.4;
+    }
+
+    30% {
+        transform: translateY(-5px);
+        opacity: 1;
+    }
+}
